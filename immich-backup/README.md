@@ -66,6 +66,8 @@ KOKI/MIE の写真データは `*_BACKUP_MODE` で実行対象を選ぶ。
 
 `*_DELETED_DIR` を設定すると、同期で消える・上書きされるファイルを同期先から削除せず、`<*_DELETED_DIR>/<実行日>` に移す（`rclone sync --backup-dir`）。空なら従来どおり削除する。
 
+この機能は使わないこともできる。使わないときは `*_DELETED_DIR` を空のままにする（既定は空）。B2 向けのコンテナはこの機能を使わない想定で、消えたファイルは B2 のライフサイクルルールで残す。
+
 | 環境変数 | 対象 |
 | -------- | ---- |
 | `KOKI_BACKUP_TEST_DELETED_DIR` / `KOKI_BACKUP_PROD_DELETED_DIR` | KOKI の写真 |
