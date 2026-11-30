@@ -140,11 +140,19 @@ Google Drive の設定を表示する。`client_id`、`client_secret`、`token` 
 mise exec -- rclone config show gdrive
 ```
 
-crypt の設定を表示する。`password` と `password2` の値（難読化された値）を使う。
+`.env` に書く暗号化のパスワードは、難読化した値にする（`rclone config show` では `*** ENCRYPTED ***` と隠されて見えない）。`<パスワード>` を 5.2 で作ったパスワードに置き換えて実行し、表示された値を控える。
 
 ```fish
-mise exec -- rclone config show gcrypt
+mise exec -- rclone obscure '<パスワード>'
 ```
+
+`<ソルト>` を 5.2 で作ったソルトに置き換えて実行し、表示された値を控える。
+
+```fish
+mise exec -- rclone obscure '<ソルト>'
+```
+
+難読化した値は実行するたびに変わるが、どれも同じパスワードとして使える。
 
 ## 6. `.env` に設定を書き足す
 
@@ -176,8 +184,8 @@ vim で次のように入力する。
 | `GDRIVE_CLIENT_ID` | `rclone config show gdrive` の `client_id` | `1234-abcd.apps.googleusercontent.com` |
 | `GDRIVE_CLIENT_SECRET` | 同じく `client_secret` | `GOCSPX-...` |
 | `GDRIVE_TOKEN` | 同じく `token`。全体を `'` で囲む | `'{"access_token":"...","expiry":"..."}'` |
-| `GCRYPT_PASSWORD` | `rclone config show gcrypt` の `password` | 難読化された文字列 |
-| `GCRYPT_PASSWORD2` | 同じく `password2` | 難読化された文字列 |
+| `GCRYPT_PASSWORD` | `rclone obscure '<パスワード>'` の結果 | 難読化された文字列 |
+| `GCRYPT_PASSWORD2` | `rclone obscure '<ソルト>'` の結果 | 難読化された文字列 |
 
 ### 6.3 設定を確かめる
 
