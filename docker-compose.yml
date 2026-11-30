@@ -5,6 +5,25 @@ x-immich-backup-env: &immich-backup-env
   RCLONE_CONFIG_B2_ACCOUNT: ${B2_KEY_ID}
   RCLONE_CONFIG_B2_KEY: ${B2_APPLICATION_KEY}
 
+# Google Drive（rclone crypt で暗号化して保存）
+# see: docs/backup-gdrive.md
+x-immich-backup-gdrive-env: &immich-backup-gdrive-env
+  TZ: ${TZ}
+  RCLONE_CONFIG_GDRIVE_TYPE: drive
+  RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${GDRIVE_CLIENT_ID:-}
+  RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${GDRIVE_CLIENT_SECRET:-}
+  RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+  RCLONE_CONFIG_GDRIVE_TOKEN: ${GDRIVE_TOKEN:-}
+  RCLONE_CONFIG_GCRYPT_TYPE: crypt
+  RCLONE_CONFIG_GCRYPT_REMOTE: gdrive:${GDRIVE_BACKUP_ROOT:-_BACKUP/immich-backup}
+  RCLONE_CONFIG_GCRYPT_PASSWORD: ${GCRYPT_PASSWORD:-}
+  RCLONE_CONFIG_GCRYPT_PASSWORD2: ${GCRYPT_PASSWORD2:-}
+  # 1 日 750GB のアップロード上限に達したら、その回の同期を終える
+  RCLONE_DRIVE_STOP_ON_UPLOAD_LIMIT: "true"
+  RCLONE_MAX_TRANSFER: ${GDRIVE_BACKUP_MAX_TRANSFER:-700G}
+  RCLONE_FAST_LIST: "true"
+  BACKUP_DELETED_RETENTION_DAYS: ${BACKUP_DELETED_RETENTION_DAYS:-14}
+
 x-immich-backup-library-volumes: &immich-backup-library-volumes
   - type: bind
     source: ${UPLOAD_LOCATION}/library
@@ -173,6 +192,60 @@ services:
       BACKUP_UPLOAD_DELETED_DIR: ${ESSENTIAL_BACKUP_UPLOAD_DELETED_DIR:-}
       BACKUP_PROFILE_DELETED_DIR: ${ESSENTIAL_BACKUP_PROFILE_DELETED_DIR:-}
       BACKUP_DELETED_RETENTION_DAYS: ${BACKUP_DELETED_RETENTION_DAYS:-14}
+
+  immich-backup-gdrive-koki:
+    <<: *immich-backup-common
+    container_name: immich_backup_gdrive_koki
+    profiles: [gdrive]
+    volumes: *immich-backup-library-volumes
+    environment:
+      <<: *immich-backup-gdrive-env
+      BACKUP_NAME: KOKI (Google Drive)
+      BACKUP_CRON: "${KOKI_GDRIVE_BACKUP_CRON:-45 3 * * *}"
+      BACKUP_TARGETS: ${KOKI_GDRIVE_BACKUP_MODE:-prod}
+      BACKUP_TEST_SOURCE: ${KOKI_BACKUP_TEST_SOURCE}
+      BACKUP_TEST_DEST: ${KOKI_GDRIVE_BACKUP_TEST_DEST:-}
+      BACKUP_TEST_DELETED_DIR: ${KOKI_GDRIVE_BACKUP_DELETED_DIR:-}
+      BACKUP_PROD_SOURCE: ${KOKI_BACKUP_PROD_SOURCE}
+      BACKUP_PROD_DEST: ${KOKI_GDRIVE_BACKUP_PROD_DEST:-}
+      BACKUP_PROD_DELETED_DIR: ${KOKI_GDRIVE_BACKUP_DELETED_DIR:-}
+
+  immich-backup-gdrive-mie:
+    <<: *immich-backup-common
+    container_name: immich_backup_gdrive_mie
+    profiles: [gdrive]
+    volumes: *immich-backup-library-volumes
+    environment:
+      <<: *immich-backup-gdrive-env
+      BACKUP_NAME: MIE (Google Drive)
+      BACKUP_CRON: "${MIE_GDRIVE_BACKUP_CRON:-15 4 * * *}"
+      BACKUP_TARGETS: ${MIE_GDRIVE_BACKUP_MODE:-prod}
+      BACKUP_TEST_SOURCE: ${MIE_BACKUP_TEST_SOURCE}
+      BACKUP_TEST_DEST: ${MIE_GDRIVE_BACKUP_TEST_DEST:-}
+      BACKUP_TEST_DELETED_DIR: ${MIE_GDRIVE_BACKUP_DELETED_DIR:-}
+      BACKUP_PROD_SOURCE: ${MIE_BACKUP_PROD_SOURCE}
+      BACKUP_PROD_DEST: ${MIE_GDRIVE_BACKUP_PROD_DEST:-}
+      BACKUP_PROD_DELETED_DIR: ${MIE_GDRIVE_BACKUP_DELETED_DIR:-}
+
+  immich-backup-gdrive-essential:
+    <<: *immich-backup-common
+    container_name: immich_backup_gdrive_essential
+    profiles: [gdrive]
+    volumes: *immich-backup-essential-volumes
+    environment:
+      <<: *immich-backup-gdrive-env
+      BACKUP_NAME: ESSENTIAL (Google Drive)
+      BACKUP_CRON: "${ESSENTIAL_GDRIVE_BACKUP_CRON:-30 3 * * *}"
+      BACKUP_TARGETS: "${ESSENTIAL_BACKUP_TARGETS:-backups,upload,profile}"
+      BACKUP_BACKUPS_SOURCE: ${ESSENTIAL_BACKUP_BACKUPS_SOURCE:-/data/backups}
+      BACKUP_BACKUPS_DEST: ${ESSENTIAL_GDRIVE_BACKUP_BACKUPS_DEST:-gcrypt:settings/backups}
+      BACKUP_BACKUPS_DELETED_DIR: ${ESSENTIAL_GDRIVE_BACKUP_BACKUPS_DELETED_DIR:-gcrypt:_deleted/settings/backups}
+      BACKUP_UPLOAD_SOURCE: ${ESSENTIAL_BACKUP_UPLOAD_SOURCE:-/data/upload}
+      BACKUP_UPLOAD_DEST: ${ESSENTIAL_GDRIVE_BACKUP_UPLOAD_DEST:-gcrypt:settings/upload}
+      BACKUP_UPLOAD_DELETED_DIR: ${ESSENTIAL_GDRIVE_BACKUP_UPLOAD_DELETED_DIR:-gcrypt:_deleted/settings/upload}
+      BACKUP_PROFILE_SOURCE: ${ESSENTIAL_BACKUP_PROFILE_SOURCE:-/data/profile}
+      BACKUP_PROFILE_DEST: ${ESSENTIAL_GDRIVE_BACKUP_PROFILE_DEST:-gcrypt:settings/profile}
+      BACKUP_PROFILE_DELETED_DIR: ${ESSENTIAL_GDRIVE_BACKUP_PROFILE_DELETED_DIR:-gcrypt:_deleted/settings/profile}
 
   immich-cleaner-koki:
     <<: *immich-cleaner-common
