@@ -58,13 +58,17 @@ KOKI/MIE の写真データは `*_BACKUP_MODE` で実行対象を選ぶ。
 
 | サービス | 環境変数 | 既定値 |
 | -------- | -------- | ------ |
-| `immich-backup-essential` | `ESSENTIAL_BACKUP_CRON` | `0 2 * * *` |
+| `immich-backup-essential` | `ESSENTIAL_BACKUP_CRON` | `15 2 * * *` |
 | `immich-backup-koki` | `KOKI_BACKUP_CRON` | `30 2 * * *` |
 | `immich-backup-mie` | `MIE_BACKUP_CRON` | `0 3 * * *` |
+
+`immich-backup-essential` は Immich の DB ダンプ（既定は毎日 2:00）が終わったあとに動かす。ダンプを書き込んでいる途中のファイルを同期しないためと、Immich の推奨どおり DB を写真より先にバックアップするため。Immich 側でダンプの時刻を変えたときは、この時刻も合わせて変える。
 
 ### 消えたファイルを日付ごとのフォルダに残す（任意）
 
 `*_DELETED_DIR` を設定すると、同期で消える・上書きされるファイルを同期先から削除せず、`<*_DELETED_DIR>/<実行日>` に移す（`rclone sync --backup-dir`）。空なら従来どおり削除する。
+
+この機能は使わないこともできる。使わないときは `*_DELETED_DIR` を空のままにする（既定は空）。B2 向けのコンテナはこの機能を使わない想定で、消えたファイルは B2 のライフサイクルルールで残す。
 
 | 環境変数 | 対象 |
 | -------- | ---- |
