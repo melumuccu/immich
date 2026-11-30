@@ -58,9 +58,11 @@ KOKI/MIE の写真データは `*_BACKUP_MODE` で実行対象を選ぶ。
 
 | サービス | 環境変数 | 既定値 |
 | -------- | -------- | ------ |
-| `immich-backup-essential` | `ESSENTIAL_BACKUP_CRON` | `0 2 * * *` |
+| `immich-backup-essential` | `ESSENTIAL_BACKUP_CRON` | `15 2 * * *` |
 | `immich-backup-koki` | `KOKI_BACKUP_CRON` | `30 2 * * *` |
 | `immich-backup-mie` | `MIE_BACKUP_CRON` | `0 3 * * *` |
+
+`immich-backup-essential` は Immich の DB ダンプ（既定は毎日 2:00）が終わったあとに動かす。ダンプを書き込んでいる途中のファイルを同期しないためと、Immich の推奨どおり DB を写真より先にバックアップするため。Immich 側でダンプの時刻を変えたときは、この時刻も合わせて変える。
 
 ---
 
