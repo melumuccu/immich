@@ -20,7 +20,7 @@ Immich のバックアップを、B2 に加えて Google Drive（Google Workspac
 | ---- | ---- |
 | コンテナ | `immich-backup-gdrive-essential`、`immich-backup-gdrive-koki`、`immich-backup-gdrive-mie`（B2 用と同じイメージ） |
 | 起動の条件 | `.env` の `COMPOSE_PROFILES=gdrive` のときだけ起動する |
-| 保存先 | Google Drive のマイドライブ直下の `immich-backup` フォルダ（`GDRIVE_BACKUP_ROOT` で変更可） |
+| 保存先 | Google Drive のマイドライブの `_BACKUP/immich-backup` フォルダ（`GDRIVE_BACKUP_ROOT` で変更可。Mac の rclone の `gcrypt` も同じ場所にする） |
 | 暗号化 | rclone crypt。Drive の画面では名前も中身も読めない |
 | 消えたファイル | `gcrypt:_deleted/<対象>/<実行日>` に移し、14 日より古い日付のフォルダを消す |
 | 実行時刻 | essential 3:30、koki 3:45、mie 4:15（B2 用のあと） |
@@ -29,7 +29,7 @@ Immich のバックアップを、B2 に加えて Google Drive（Google Workspac
 Drive の中は次の構成になる（rclone で見たときの名前）。
 
 ```text
-immich-backup/            ← Drive の画面ではこのフォルダだけ読める
+_BACKUP/immich-backup/    ← Drive の画面ではこのフォルダまでの名前だけ読める
 ├── koki/                 ← library/admin
 ├── mie/                  ← library/mie
 ├── settings/
@@ -129,7 +129,7 @@ openssl rand -base64 32
 `<パスワード>` と `<ソルト>` を 5.2 で作った値に置き換えて実行する。rclone が値を難読化して保存する。
 
 ```fish
-mise exec -- rclone config create gcrypt crypt remote gdrive:immich-backup password '<パスワード>' password2 '<ソルト>'
+mise exec -- rclone config create gcrypt crypt remote gdrive:_BACKUP/immich-backup password '<パスワード>' password2 '<ソルト>'
 ```
 
 ### 5.4 `.env` に書く値を表示する
@@ -153,7 +153,7 @@ mise exec -- rclone config show gcrypt
 `.env.example` の「Immich Backup to Google Drive」の項目を `.env` の末尾に追加する。
 
 ```fish
-printf '%s\n' '' '#==================================' '# Immich Backup to Google Drive (独自)' '#==================================' 'COMPOSE_PROFILES=gdrive' 'GDRIVE_CLIENT_ID=' 'GDRIVE_CLIENT_SECRET=' 'GDRIVE_TOKEN=' 'GDRIVE_BACKUP_ROOT=immich-backup' 'GCRYPT_PASSWORD=' 'GCRYPT_PASSWORD2=' 'GDRIVE_BACKUP_MAX_TRANSFER=700G' 'KOKI_GDRIVE_BACKUP_CRON="45 3 * * *"' 'KOKI_GDRIVE_BACKUP_MODE=prod' 'KOKI_GDRIVE_BACKUP_TEST_DEST=gcrypt:koki/2026' 'KOKI_GDRIVE_BACKUP_PROD_DEST=gcrypt:koki' 'KOKI_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/koki' 'MIE_GDRIVE_BACKUP_CRON="15 4 * * *"' 'MIE_GDRIVE_BACKUP_MODE=prod' 'MIE_GDRIVE_BACKUP_TEST_DEST=gcrypt:mie/2026' 'MIE_GDRIVE_BACKUP_PROD_DEST=gcrypt:mie' 'MIE_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/mie' 'ESSENTIAL_GDRIVE_BACKUP_CRON="30 3 * * *"' >> .env
+printf '%s\n' '' '#==================================' '# Immich Backup to Google Drive (独自)' '#==================================' 'COMPOSE_PROFILES=gdrive' 'GDRIVE_CLIENT_ID=' 'GDRIVE_CLIENT_SECRET=' 'GDRIVE_TOKEN=' 'GDRIVE_BACKUP_ROOT=_BACKUP/immich-backup' 'GCRYPT_PASSWORD=' 'GCRYPT_PASSWORD2=' 'GDRIVE_BACKUP_MAX_TRANSFER=700G' 'KOKI_GDRIVE_BACKUP_CRON="45 3 * * *"' 'KOKI_GDRIVE_BACKUP_MODE=prod' 'KOKI_GDRIVE_BACKUP_TEST_DEST=gcrypt:koki/2026' 'KOKI_GDRIVE_BACKUP_PROD_DEST=gcrypt:koki' 'KOKI_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/koki' 'MIE_GDRIVE_BACKUP_CRON="15 4 * * *"' 'MIE_GDRIVE_BACKUP_MODE=prod' 'MIE_GDRIVE_BACKUP_TEST_DEST=gcrypt:mie/2026' 'MIE_GDRIVE_BACKUP_PROD_DEST=gcrypt:mie' 'MIE_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/mie' 'ESSENTIAL_GDRIVE_BACKUP_CRON="30 3 * * *"' >> .env
 ```
 
 ### 6.2 値を入れる
@@ -235,7 +235,7 @@ mise exec -- rclone cryptcheck '<BACKUP_LOCATION の値>' gcrypt:settings/backup
 
 `0 differences found` と出れば成功。
 
-ブラウザで Google Drive を開き、`immich-backup` フォルダの中が読めない名前になっていることも確かめる。
+ブラウザで Google Drive を開き、`_BACKUP/immich-backup` フォルダの中が読めない名前になっていることも確かめる。
 
 ## 8. 毎晩の自動実行に任せて全量を送る
 
