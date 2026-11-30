@@ -126,10 +126,10 @@ openssl rand -base64 32
 
 ### 5.3 crypt の設定
 
-`<パスワード>` と `<ソルト>` を 5.2 で作った値に置き換えて実行する。rclone が値を難読化して保存する。
+`<パスワード>` と `<ソルト>` を 5.2 で作った値に置き換えて実行する。`--obscure` を付けると、rclone が値を必ず難読化して保存する（付けないと、元の値のまま保存されることがある）。
 
 ```fish
-mise exec -- rclone config create gcrypt crypt remote gdrive:_BACKUP/immich-backup password '<パスワード>' password2 '<ソルト>'
+mise exec -- rclone config create gcrypt crypt remote gdrive:_BACKUP/immich-backup password '<パスワード>' password2 '<ソルト>' --obscure
 ```
 
 ### 5.4 `.env` に書く値を表示する
