@@ -18,6 +18,8 @@ BACKUP_UPLOAD_SOURCE="${BACKUP_UPLOAD_SOURCE:-}"
 BACKUP_UPLOAD_DEST="${BACKUP_UPLOAD_DEST:-}"
 BACKUP_PROFILE_SOURCE="${BACKUP_PROFILE_SOURCE:-}"
 BACKUP_PROFILE_DEST="${BACKUP_PROFILE_DEST:-}"
+BACKUP_DELETED_RETENTION_DAYS="${BACKUP_DELETED_RETENTION_DAYS:-14}"
+BACKUP_RUN_DATE="$(date '+%Y-%m-%d')"
 
 RCLONE_FLAGS=(
   --verbose
@@ -28,18 +30,44 @@ log() {
   printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$*"
 }
 
+# 同期で消える・上書きされるファイルを、削除せずに <deleted_dir>/<実行日> へ移す。
+# deleted_dir が空なら、従来どおり同期先から削除する。
 sync_path() {
   local source_path="$1"
   local dest_path="$2"
+  local deleted_dir="${3:-}"
+  local flags=("${RCLONE_FLAGS[@]}")
 
   if [[ ! -d "${source_path}" ]]; then
     log "ERROR: source directory does not exist: ${source_path}"
     return 1
   fi
 
+  if [[ -n "${deleted_dir}" ]]; then
+    flags+=(--backup-dir "${deleted_dir}/${BACKUP_RUN_DATE}")
+    log "Deleted or replaced files go to: ${deleted_dir}/${BACKUP_RUN_DATE}"
+  fi
+
   log "Sync start: ${source_path} -> ${dest_path}"
-  "${RCLONE_BIN}" sync "${source_path}" "${dest_path}" "${RCLONE_FLAGS[@]}"
+  "${RCLONE_BIN}" sync "${source_path}" "${dest_path}" "${flags[@]}"
   log "Sync done: ${source_path} -> ${dest_path}"
+}
+
+# <deleted_dir> 直下の YYYY-MM-DD フォルダのうち、保持日数より古いものを消す。
+purge_old_deleted_dirs() {
+  local deleted_dir="$1"
+  local cutoff name
+
+  cutoff="$(date -d "@$(( $(date +%s) - BACKUP_DELETED_RETENTION_DAYS * 86400 ))" '+%Y-%m-%d')"
+
+  while IFS= read -r name; do
+    name="${name%/}"
+    [[ "${name}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
+    if [[ "${name}" < "${cutoff}" ]]; then
+      log "Purge old deleted files: ${deleted_dir}/${name}"
+      "${RCLONE_BIN}" purge "${deleted_dir}/${name}"
+    fi
+  done < <("${RCLONE_BIN}" lsf --dirs-only "${deleted_dir}" 2>/dev/null || true)
 }
 
 finish() {
@@ -111,6 +139,11 @@ validate_backup_env() {
   local missing=0
   local target
 
+  if [[ ! "${BACKUP_DELETED_RETENTION_DAYS}" =~ ^[1-9][0-9]*$ ]]; then
+    log "ERROR: BACKUP_DELETED_RETENTION_DAYS must be a positive integer: ${BACKUP_DELETED_RETENTION_DAYS}"
+    missing=1
+  fi
+
   if [[ -z "${BACKUP_TARGETS//[[:space:],]/}" ]]; then
     log "ERROR: BACKUP_TARGETS must include at least one target"
     return 1
@@ -126,13 +159,18 @@ validate_backup_env() {
 
 sync_target_path() {
   local target="$1"
-  local key source_var dest_var
+  local key source_var dest_var deleted_var
 
   key="$(target_key "${target}")"
   source_var="BACKUP_${key}_SOURCE"
   dest_var="BACKUP_${key}_DEST"
+  deleted_var="BACKUP_${key}_DELETED_DIR"
 
-  sync_path "${!source_var}" "${!dest_var}"
+  sync_path "${!source_var}" "${!dest_var}" "${!deleted_var:-}"
+
+  if [[ -n "${!deleted_var:-}" ]]; then
+    purge_old_deleted_dirs "${!deleted_var}"
+  fi
 }
 
 sync_targets() {

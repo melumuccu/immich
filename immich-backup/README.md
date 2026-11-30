@@ -62,6 +62,22 @@ KOKI/MIE の写真データは `*_BACKUP_MODE` で実行対象を選ぶ。
 | `immich-backup-koki` | `KOKI_BACKUP_CRON` | `30 2 * * *` |
 | `immich-backup-mie` | `MIE_BACKUP_CRON` | `0 3 * * *` |
 
+### 消えたファイルを日付ごとのフォルダに残す（任意）
+
+`*_DELETED_DIR` を設定すると、同期で消える・上書きされるファイルを同期先から削除せず、`<*_DELETED_DIR>/<実行日>` に移す（`rclone sync --backup-dir`）。空なら従来どおり削除する。
+
+| 環境変数 | 対象 |
+| -------- | ---- |
+| `KOKI_BACKUP_TEST_DELETED_DIR` / `KOKI_BACKUP_PROD_DELETED_DIR` | KOKI の写真 |
+| `MIE_BACKUP_TEST_DELETED_DIR` / `MIE_BACKUP_PROD_DELETED_DIR` | MIE の写真 |
+| `ESSENTIAL_BACKUP_BACKUPS_DELETED_DIR` / `ESSENTIAL_BACKUP_UPLOAD_DELETED_DIR` / `ESSENTIAL_BACKUP_PROFILE_DELETED_DIR` | DB ダンプ、`upload`、`profile` |
+| `BACKUP_DELETED_RETENTION_DAYS` | 残す日数（既定 `14`）。これより古い日付のフォルダは同期のあとに `rclone purge` で消す |
+
+- `*_DELETED_DIR` は同期先と同じリモートで、同期先と重ならないパスにする（例: 同期先 `gcrypt:koki`、`*_DELETED_DIR` は `gcrypt:_deleted/koki`）。
+- 消す対象は `YYYY-MM-DD` の名前のフォルダだけ。ほかの名前のフォルダには触れない。
+- Immich の DB ダンプは古い世代が毎日消えるので、`ESSENTIAL_BACKUP_BACKUPS_DELETED_DIR` を設定するとダンプが保持日数ぶん余分に残る。
+- B2 はライフサイクルルールで旧バージョンを残しているので、B2 向けには設定しない。
+
 ---
 
 ## 4. Backblaze B2 側の事前設定
