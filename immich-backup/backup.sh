@@ -81,14 +81,30 @@ finish() {
 }
 trap finish EXIT
 
+# 同期先（と *_DELETED_DIR）のリモートが環境変数で設定されているかを確かめる。
 validate_rclone_env() {
   local missing=0
+  local remotes target key var path remote
 
-  for name in RCLONE_CONFIG_B2_TYPE RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY; do
-    if [[ -z "${!name:-}" ]]; then
-      log "ERROR: required rclone environment variable is not set: ${name}"
-      missing=1
-    fi
+  remotes="$("${RCLONE_BIN}" listremotes 2>/dev/null || true)"
+
+  IFS=',' read -ra targets <<< "${BACKUP_TARGETS}"
+  for target in "${targets[@]}"; do
+    key="$(target_key "${target}")"
+    for var in "BACKUP_${key}_DEST" "BACKUP_${key}_DELETED_DIR"; do
+      path="${!var:-}"
+      [[ -n "${path}" ]] || continue
+      if [[ "${path}" != *:* ]]; then
+        log "ERROR: ${var} must be a rclone remote path (remote:path): ${path}"
+        missing=1
+        continue
+      fi
+      remote="${path%%:*}:"
+      if ! grep -qxF "${remote}" <<< "${remotes}"; then
+        log "ERROR: rclone remote is not configured: ${remote} (${var})"
+        missing=1
+      fi
+    done
   done
 
   return "${missing}"
@@ -183,8 +199,7 @@ sync_targets() {
 }
 
 log "${BACKUP_NAME} backup started"
-log "Using rclone remote from environment: b2"
-validate_rclone_env
 validate_backup_env
+validate_rclone_env
 
 sync_targets

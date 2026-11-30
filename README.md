@@ -58,6 +58,10 @@ Mac Studio 上で Immich を動かすための最小構成。保存先はハイ�
 
 - [こちらを参照](docs/docker-desktop-mount-error.md): `/host_mnt/Volumes/...: file exists` エラーの原因と対処
 
+### Google Drive へのバックアップ
+
+- [こちらを参照](docs/backup-gdrive.md): B2 に加えて Google Drive にも暗号化して送る手順
+
 ### Google Photos から Immich へ全量移行する手順
 
 - [こちらを参照](docs/copy-from-google-photo.md): Takeout 取り込み手順

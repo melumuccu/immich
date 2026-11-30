@@ -3,6 +3,7 @@ node = "24.22.1"
 pnpm = "10.14.0"
 gitleaks = "8.30.1"
 pre-commit = "4.6.0"
+rclone = "1.74.4" # Google Drive のトークン取得と復元に使う（docs/backup-gdrive.md）
 
 [tasks.start]
 description = "Docker Compose で全コンテナを起動する"
