@@ -9,9 +9,10 @@ Immich のバックアップを、B2 に加えて Google Drive（Google Workspac
 | 1 | Google Cloud で OAuth クライアントを作る | ブラウザ |
 | 2 | Mac の rclone で Google Drive と crypt の設定を作る | Mac のターミナル |
 | 3 | `.env` に設定を書き足す | Mac のターミナル |
-| 4 | `test` モードで 2026 年分だけ送り、復元できるか確かめる | Mac のターミナル |
-| 5 | `prod` モードに切り替え、全量を数日に分けて送る | Mac のターミナル |
-| 6 | B2 と並行して動かし、復元を確かめてから B2 を止める | 別の作業 |
+| 4 | essential だけを手動で送り、復元できるか確かめる | Mac のターミナル |
+| 5 | 毎晩の自動実行に任せて、全量を数日かけて送る | 自動 |
+| 6 | 送り終わったら、消えたファイルが残るかを確かめる | Mac のターミナル |
+| 7 | B2 と並行して動かし、復元を確かめてから B2 を止める | 別の作業 |
 
 ## 2. 仕組み
 
@@ -152,7 +153,7 @@ mise exec -- rclone config show gcrypt
 `.env.example` の「Immich Backup to Google Drive」の項目を `.env` の末尾に追加する。
 
 ```fish
-printf '%s\n' '' '#==================================' '# Immich Backup to Google Drive (独自)' '#==================================' 'COMPOSE_PROFILES=gdrive' 'GDRIVE_CLIENT_ID=' 'GDRIVE_CLIENT_SECRET=' 'GDRIVE_TOKEN=' 'GDRIVE_BACKUP_ROOT=immich-backup' 'GCRYPT_PASSWORD=' 'GCRYPT_PASSWORD2=' 'GDRIVE_BACKUP_MAX_TRANSFER=700G' 'KOKI_GDRIVE_BACKUP_CRON="45 3 * * *"' 'KOKI_GDRIVE_BACKUP_MODE=test' 'KOKI_GDRIVE_BACKUP_TEST_DEST=gcrypt:koki/2026' 'KOKI_GDRIVE_BACKUP_PROD_DEST=gcrypt:koki' 'KOKI_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/koki' 'MIE_GDRIVE_BACKUP_CRON="15 4 * * *"' 'MIE_GDRIVE_BACKUP_MODE=test' 'MIE_GDRIVE_BACKUP_TEST_DEST=gcrypt:mie/2026' 'MIE_GDRIVE_BACKUP_PROD_DEST=gcrypt:mie' 'MIE_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/mie' 'ESSENTIAL_GDRIVE_BACKUP_CRON="30 3 * * *"' >> .env
+printf '%s\n' '' '#==================================' '# Immich Backup to Google Drive (独自)' '#==================================' 'COMPOSE_PROFILES=gdrive' 'GDRIVE_CLIENT_ID=' 'GDRIVE_CLIENT_SECRET=' 'GDRIVE_TOKEN=' 'GDRIVE_BACKUP_ROOT=immich-backup' 'GCRYPT_PASSWORD=' 'GCRYPT_PASSWORD2=' 'GDRIVE_BACKUP_MAX_TRANSFER=700G' 'KOKI_GDRIVE_BACKUP_CRON="45 3 * * *"' 'KOKI_GDRIVE_BACKUP_MODE=prod' 'KOKI_GDRIVE_BACKUP_TEST_DEST=gcrypt:koki/2026' 'KOKI_GDRIVE_BACKUP_PROD_DEST=gcrypt:koki' 'KOKI_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/koki' 'MIE_GDRIVE_BACKUP_CRON="15 4 * * *"' 'MIE_GDRIVE_BACKUP_MODE=prod' 'MIE_GDRIVE_BACKUP_TEST_DEST=gcrypt:mie/2026' 'MIE_GDRIVE_BACKUP_PROD_DEST=gcrypt:mie' 'MIE_GDRIVE_BACKUP_DELETED_DIR=gcrypt:_deleted/mie' 'ESSENTIAL_GDRIVE_BACKUP_CRON="30 3 * * *"' >> .env
 ```
 
 ### 6.2 値を入れる
@@ -194,9 +195,9 @@ docker compose config --services
 
 `immich-backup-gdrive-essential`、`immich-backup-gdrive-koki`、`immich-backup-gdrive-mie` が表示されれば成功。
 
-## 7. `test` モードで試す
+## 7. essential だけで試す
 
-`test` モードでは、KOKI と MIE は 2026 年分だけを送る。
+写真（KOKI と MIE）は量が多いので、先に量の少ない essential（DB ダンプ、`upload`、`profile`）だけを手動で送り、送れることと復元できることを確かめる。
 
 Google Drive 用のコンテナをビルドして起動する。
 
@@ -204,93 +205,104 @@ Google Drive 用のコンテナをビルドして起動する。
 docker compose up -d --build immich-backup-gdrive-essential immich-backup-gdrive-koki immich-backup-gdrive-mie
 ```
 
-KOKI の 2026 年分を送る。
-
-```fish
-docker compose exec immich-backup-gdrive-koki /app/backup.sh
-```
-
-最後に `KOKI (Google Drive) backup finished successfully` と表示されれば成功。
-
-Mac から、送ったファイルが元の名前で見えるかを確かめる。
-
-```fish
-mise exec -- rclone lsf gcrypt:koki/2026
-```
-
-1 ファイルを復元して開けるかを確かめる。`<ファイルのパス>` は上の一覧に出たパスに置き換える。
-
-```fish
-mise exec -- rclone copy 'gcrypt:koki/2026/<ファイルのパス>' ~/Desktop/restore-test
-```
-
-`~/Desktop/restore-test` に写真が出てきて開ければ成功。
-
-元のファイルと中身が一致するかを確かめる（`0 differences found` と出れば成功）。
-
-```fish
-mise exec -- rclone cryptcheck '<UPLOAD_LOCATION の値>/library/admin/2026' gcrypt:koki/2026
-```
-
-`<UPLOAD_LOCATION の値>` は `.env` の `UPLOAD_LOCATION` の値（外付け HDD のパス）に置き換える。
-
-ブラウザで Google Drive を開き、`immich-backup` フォルダの中が読めない名前になっていることも確かめる。
-
-## 8. `prod` モードに切り替えて全量を送る
-
-### 8.1 モードを切り替える
-
-`.env` を vim で開く。
-
-```fish
-vim .env
-```
-
-1. `/KOKI_GDRIVE_BACKUP_MODE=` で移動し、`test` を `prod` に書き換える
-1. `/MIE_GDRIVE_BACKUP_MODE=` で移動し、`test` を `prod` に書き換える
-1. `:wq` で保存して閉じる
-
-設定を反映するため、コンテナを作り直す。
-
-```fish
-docker compose up -d --force-recreate immich-backup-gdrive-essential immich-backup-gdrive-koki immich-backup-gdrive-mie
-```
-
-### 8.2 初回は数日に分けて送る
-
-Drive には 1 日 750GB のアップロード上限がある。1 回の同期は 700GB で止まり、ログに `max transfer limit reached` と出て `backup failed` で終わる。これは想定どおりの動きで、次の回に続きから送る。
-
-| 日 | 実行するコマンド |
-| -- | ---------------- |
-| 1 日目 | essential を送る（下のコマンド 1）。続けて KOKI を送る（コマンド 2） |
-| 2 日目以降 | 前の日に `max transfer limit reached` で止まったものを、もう一度実行する |
-| すべて終わったら | MIE を送る（コマンド 3） |
-
-コマンド 1。essential を送る。
+essential を送る。
 
 ```fish
 docker compose exec immich-backup-gdrive-essential /app/backup.sh
 ```
 
-コマンド 2。KOKI を送る。
+最後に `ESSENTIAL (Google Drive) backup finished successfully` と表示されれば成功。
+
+Mac から、送った DB ダンプが元の名前で見えるかを確かめる。
 
 ```fish
-docker compose exec immich-backup-gdrive-koki /app/backup.sh
+mise exec -- rclone lsf gcrypt:settings/backups
 ```
 
-コマンド 3。MIE を送る。
+DB ダンプを 1 つ Mac に復元する。`<ファイル名>` は上の一覧に出た名前に置き換える。
 
 ```fish
-docker compose exec immich-backup-gdrive-mie /app/backup.sh
+mise exec -- rclone copy 'gcrypt:settings/backups/<ファイル名>' ~/Desktop/restore-test
 ```
 
-初回が終わるまでは、毎晩の自動実行も同じ上限を使う。手動で送った日の夜の自動実行が上限で止まっても問題ない。
+`~/Desktop/restore-test` にファイルができていれば成功。
 
-### 8.3 ログを確かめる
+元のファイルと中身が一致するかを確かめる。`<BACKUP_LOCATION の値>` は `.env` の `BACKUP_LOCATION` の値に置き換える。
 
 ```fish
-docker compose logs -f immich-backup-gdrive-essential immich-backup-gdrive-koki immich-backup-gdrive-mie
+mise exec -- rclone cryptcheck '<BACKUP_LOCATION の値>' gcrypt:settings/backups
 ```
+
+`0 differences found` と出れば成功。
+
+ブラウザで Google Drive を開き、`immich-backup` フォルダの中が読めない名前になっていることも確かめる。
+
+## 8. 毎晩の自動実行に任せて全量を送る
+
+### 8.1 そのまま待つ
+
+7 章で起動したコンテナは毎晩次の時刻に自動で動く。何もしなくてよい。
+
+| 時刻 | コンテナ | 送るもの |
+| ---- | -------- | -------- |
+| 3:30 | `immich-backup-gdrive-essential` | DB ダンプ、`upload`、`profile` |
+| 3:45 | `immich-backup-gdrive-koki` | KOKI の写真 |
+| 4:15 | `immich-backup-gdrive-mie` | MIE の写真 |
+
+初回は量が多いので、数日かかる。途中で次のことが起きるが、どれも想定どおりの動きで、次の晩に続きから送る。
+
+| ログの表示 | 意味 |
+| ---------- | ---- |
+| `max transfer limit reached` のあと `backup failed` | 1 回で送る量の上限（700GB）に達した |
+| `upload limit` を含むエラーのあと `backup failed` | Google Drive の 1 日 750GB の上限に達した |
+| `backup skipped: previous run ... is still in progress` | 前の晩の送信がまだ続いているので、この晩は動かさなかった |
+
+### 8.2 Mac をスリープさせない
+
+夜間に Mac がスリープすると止まる。
+
+1. 画面左上のアップルメニューから「システム設定」を開く
+1. 左のメニューで「エネルギー」を開く
+1. 「ディスプレイがオフのときに自動でスリープさせない」をオンにする
+
+### 8.3 進み具合を確かめる
+
+ログを見る（`Ctrl+C` で抜ける）。
+
+```fish
+docker compose logs --since 24h immich-backup-gdrive-essential immich-backup-gdrive-koki immich-backup-gdrive-mie
+```
+
+KOKI の写真を Drive にどれだけ送れたかを見る。
+
+```fish
+mise exec -- rclone size gcrypt:koki
+```
+
+MIE の写真を Drive にどれだけ送れたかを見る。
+
+```fish
+mise exec -- rclone size gcrypt:mie
+```
+
+3 つのコンテナのログがどれも `backup finished successfully` で終わった晩があれば、初回の送信は終わり。
+
+### 8.4 消えたファイルが残るかを確かめる
+
+初回の送信が終わってから行う。
+
+1. Immich にテスト用の画像を 1 枚アップロードする
+1. 次の晩の自動実行を待つ（翌朝、ログで KOKI が `backup finished successfully` になっていることを確かめる）
+1. Immich でその画像を削除し、ゴミ箱から「完全に削除」する
+1. 次の晩の自動実行を待つ
+
+消えたファイルのフォルダを一覧する。
+
+```fish
+mise exec -- rclone lsf -R gcrypt:_deleted/koki
+```
+
+削除した日の翌日の日付のフォルダに、その画像が入っていれば成功。
 
 ## 9. 誤って消したファイルを戻す
 

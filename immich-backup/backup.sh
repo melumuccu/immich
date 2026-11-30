@@ -71,7 +71,7 @@ purge_old_deleted_dirs() {
 }
 
 finish() {
-  local status=$?
+  local status="${1:-$?}"
 
   if [[ ${status} -eq 0 ]]; then
     log "${BACKUP_NAME} backup finished successfully"
@@ -197,6 +197,21 @@ sync_targets() {
     sync_target_path "${target}"
   done
 }
+
+# 前の回がまだ動いているとき（初回の大量アップロードが翌晩まで続いたときなど）は、
+# 同じ同期先へ二重に送らないよう、この回を実行しない。
+# 前の回が異常終了してロックが残ったときは、記録された PID が生きていなければ引き継ぐ。
+BACKUP_LOCK_FILE="${BACKUP_LOCK_FILE:-/tmp/immich-backup.pid}"
+if ! ( set -o noclobber; echo "$$" > "${BACKUP_LOCK_FILE}" ) 2>/dev/null; then
+  lock_pid="$(cat "${BACKUP_LOCK_FILE}" 2>/dev/null || true)"
+  if [[ -n "${lock_pid}" ]] && kill -0 "${lock_pid}" 2>/dev/null; then
+    trap - EXIT
+    log "${BACKUP_NAME} backup skipped: previous run (PID ${lock_pid}) is still in progress"
+    exit 0
+  fi
+  echo "$$" > "${BACKUP_LOCK_FILE}"
+fi
+trap 'rc=$?; rm -f "${BACKUP_LOCK_FILE}"; finish "${rc}"' EXIT
 
 log "${BACKUP_NAME} backup started"
 validate_backup_env
