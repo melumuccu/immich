@@ -161,7 +161,7 @@ services:
     environment:
       <<: *immich-backup-env
       BACKUP_NAME: ESSENTIAL
-      BACKUP_CRON: "${ESSENTIAL_BACKUP_CRON:-0 2 * * *}"
+      BACKUP_CRON: "${ESSENTIAL_BACKUP_CRON:-15 2 * * *}"
       BACKUP_TARGETS: "${ESSENTIAL_BACKUP_TARGETS:-backups,upload,profile}"
       BACKUP_BACKUPS_SOURCE: ${ESSENTIAL_BACKUP_BACKUPS_SOURCE:-/data/backups}
       BACKUP_BACKUPS_DEST: ${ESSENTIAL_BACKUP_BACKUPS_DEST}
