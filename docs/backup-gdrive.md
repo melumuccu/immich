@@ -140,7 +140,7 @@ Google Drive の設定を表示する。`client_id`、`client_secret`、`token` 
 mise exec -- rclone config show gdrive
 ```
 
-`.env` に書く暗号化のパスワードは、難読化した値にする（`rclone config show` では `*** ENCRYPTED ***` と隠されて見えない）。`<パスワード>` を 5.2 で作ったパスワードに置き換えて実行し、表示された値を控える。
+`.env` に書く暗号化のパスワードは難読化した値にする（`rclone config show` では `*** ENCRYPTED ***` と隠されて見えない）。`<パスワード>` を 5.2 で作ったパスワードに置き換えて実行し、表示された値を控える。
 
 ```fish
 mise exec -- rclone obscure '<パスワード>'
