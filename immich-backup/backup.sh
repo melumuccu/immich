@@ -21,9 +21,13 @@ BACKUP_PROFILE_DEST="${BACKUP_PROFILE_DEST:-}"
 BACKUP_DELETED_RETENTION_DAYS="${BACKUP_DELETED_RETENTION_DAYS:-14}"
 BACKUP_RUN_DATE="$(date '+%Y-%m-%d')"
 
+# macOS が作る .DS_Store と ._*（AppleDouble）は送らない。
+# 同期先にすでにあるものは消さない（--delete-excluded は付けない）。
 RCLONE_FLAGS=(
   --verbose
   --delete-after
+  --exclude .DS_Store
+  --exclude '._*'
 )
 
 log() {

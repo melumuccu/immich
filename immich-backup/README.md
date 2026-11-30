@@ -43,6 +43,8 @@
 
 サムネイル画像とエンコード済み動画は再生成可能なデータ。`thumbs` と `encoded-video` はバックアップ対象外。
 
+macOS が作る `.DS_Store` と `._*`（AppleDouble）は送らない。同期先にすでにあるものは消さない。
+
 ### バックアップモード
 
 KOKI/MIE の写真データは `*_BACKUP_MODE` で実行対象を選ぶ。

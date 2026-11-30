@@ -24,6 +24,7 @@ Immich のバックアップを、B2 に加えて Google Drive（Google Workspac
 | 暗号化 | rclone crypt。Drive の画面では名前も中身も読めない |
 | 消えたファイル | `gcrypt:_deleted/<対象>/<実行日>` に移し、14 日より古い日付のフォルダを消す |
 | 実行時刻 | essential 3:30、koki 3:45、mie 4:15（B2 用のあと） |
+| 送らないもの | macOS が作る `.DS_Store` と `._*`（B2 向けも同じ） |
 | 1 日の上限 | Drive は 1 日 750GB まで。1 回で送る量を 700GB で止める |
 
 Drive の中は次の構成になる（rclone で見たときの名前）。
