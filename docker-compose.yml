@@ -1,10 +1,4 @@
 # see: https://docs.immich.app/install/docker-compose
-x-immich-backup-env: &immich-backup-env
-  TZ: ${TZ}
-  RCLONE_CONFIG_B2_TYPE: b2
-  RCLONE_CONFIG_B2_ACCOUNT: ${B2_KEY_ID}
-  RCLONE_CONFIG_B2_KEY: ${B2_APPLICATION_KEY}
-
 # Google Drive（rclone crypt で暗号化して保存）
 # see: docs/backup-gdrive.md
 x-immich-backup-gdrive-env: &immich-backup-gdrive-env
@@ -138,60 +132,6 @@ services:
       - ${DB_DATA_LOCATION}:/var/lib/postgresql/data
     shm_size: 128mb
     restart: unless-stopped
-
-  immich-backup-koki:
-    <<: *immich-backup-common
-    container_name: immich_backup_koki
-    volumes: *immich-backup-library-volumes
-    environment:
-      <<: *immich-backup-env
-      BACKUP_NAME: KOKI
-      BACKUP_CRON: "${KOKI_BACKUP_CRON:-30 2 * * *}"
-      BACKUP_TARGETS: ${KOKI_BACKUP_MODE:-prod}
-      BACKUP_TEST_SOURCE: ${KOKI_BACKUP_TEST_SOURCE}
-      BACKUP_TEST_DEST: ${KOKI_BACKUP_TEST_DEST}
-      BACKUP_PROD_SOURCE: ${KOKI_BACKUP_PROD_SOURCE}
-      BACKUP_PROD_DEST: ${KOKI_BACKUP_PROD_DEST}
-      BACKUP_TEST_DELETED_DIR: ${KOKI_BACKUP_TEST_DELETED_DIR:-}
-      BACKUP_PROD_DELETED_DIR: ${KOKI_BACKUP_PROD_DELETED_DIR:-}
-      BACKUP_DELETED_RETENTION_DAYS: ${BACKUP_DELETED_RETENTION_DAYS:-14}
-
-  immich-backup-mie:
-    <<: *immich-backup-common
-    container_name: immich_backup_mie
-    volumes: *immich-backup-library-volumes
-    environment:
-      <<: *immich-backup-env
-      BACKUP_NAME: MIE
-      BACKUP_CRON: "${MIE_BACKUP_CRON:-0 3 * * *}"
-      BACKUP_TARGETS: ${MIE_BACKUP_MODE:-prod}
-      BACKUP_TEST_SOURCE: ${MIE_BACKUP_TEST_SOURCE}
-      BACKUP_TEST_DEST: ${MIE_BACKUP_TEST_DEST}
-      BACKUP_PROD_SOURCE: ${MIE_BACKUP_PROD_SOURCE}
-      BACKUP_PROD_DEST: ${MIE_BACKUP_PROD_DEST}
-      BACKUP_TEST_DELETED_DIR: ${MIE_BACKUP_TEST_DELETED_DIR:-}
-      BACKUP_PROD_DELETED_DIR: ${MIE_BACKUP_PROD_DELETED_DIR:-}
-      BACKUP_DELETED_RETENTION_DAYS: ${BACKUP_DELETED_RETENTION_DAYS:-14}
-
-  immich-backup-essential:
-    <<: *immich-backup-common
-    container_name: immich_backup_essential
-    volumes: *immich-backup-essential-volumes
-    environment:
-      <<: *immich-backup-env
-      BACKUP_NAME: ESSENTIAL
-      BACKUP_CRON: "${ESSENTIAL_BACKUP_CRON:-15 2 * * *}"
-      BACKUP_TARGETS: "${ESSENTIAL_BACKUP_TARGETS:-backups,upload,profile}"
-      BACKUP_BACKUPS_SOURCE: ${ESSENTIAL_BACKUP_BACKUPS_SOURCE:-/data/backups}
-      BACKUP_BACKUPS_DEST: ${ESSENTIAL_BACKUP_BACKUPS_DEST}
-      BACKUP_UPLOAD_SOURCE: ${ESSENTIAL_BACKUP_UPLOAD_SOURCE:-/data/upload}
-      BACKUP_UPLOAD_DEST: ${ESSENTIAL_BACKUP_UPLOAD_DEST}
-      BACKUP_PROFILE_SOURCE: ${ESSENTIAL_BACKUP_PROFILE_SOURCE:-/data/profile}
-      BACKUP_PROFILE_DEST: ${ESSENTIAL_BACKUP_PROFILE_DEST}
-      BACKUP_BACKUPS_DELETED_DIR: ${ESSENTIAL_BACKUP_BACKUPS_DELETED_DIR:-}
-      BACKUP_UPLOAD_DELETED_DIR: ${ESSENTIAL_BACKUP_UPLOAD_DELETED_DIR:-}
-      BACKUP_PROFILE_DELETED_DIR: ${ESSENTIAL_BACKUP_PROFILE_DELETED_DIR:-}
-      BACKUP_DELETED_RETENTION_DAYS: ${BACKUP_DELETED_RETENTION_DAYS:-14}
 
   immich-backup-gdrive-koki:
     <<: *immich-backup-common

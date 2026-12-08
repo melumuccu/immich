@@ -1,6 +1,6 @@
 # Google Drive へのバックアップ
 
-Immich のバックアップを、B2 に加えて Google Drive（Google Workspace）にも送る手順。ファイルは rclone crypt で名前も中身も暗号化してから送る。
+Immich のバックアップを Google Drive（Google Workspace）に送る手順。2026-12 までは Backblaze B2 に送っていたが、B2 はやめて Google Drive だけにした。ファイルは rclone crypt で名前も中身も暗号化してから送る。
 
 ## 1. 全体の流れ
 
@@ -12,19 +12,19 @@ Immich のバックアップを、B2 に加えて Google Drive（Google Workspac
 | 4 | essential だけを手動で送り、復元できるか確かめる | Mac のターミナル |
 | 5 | 毎晩の自動実行に任せて、全量を数日かけて送る | 自動 |
 | 6 | 送り終わったら、消えたファイルが残るかを確かめる | Mac のターミナル |
-| 7 | B2 と並行して動かし、復元を確かめてから B2 を止める | 別の作業 |
+| 7 | B2 と並行して動かし、復元を確かめてから B2 を止める | 済み（2026-12） |
 
 ## 2. 仕組み
 
 | 項目 | 内容 |
 | ---- | ---- |
-| コンテナ | `immich-backup-gdrive-essential`、`immich-backup-gdrive-koki`、`immich-backup-gdrive-mie`（B2 用と同じイメージ） |
+| コンテナ | `immich-backup-gdrive-essential`、`immich-backup-gdrive-koki`、`immich-backup-gdrive-mie`（`immich-backup/` のイメージ） |
 | 起動の条件 | `.env` の `COMPOSE_PROFILES=gdrive` のときだけ起動する |
 | 保存先 | Google Drive のマイドライブの `_BACKUP/immich-backup` フォルダ（`GDRIVE_BACKUP_ROOT` で変更可。Mac の rclone の `gcrypt` も同じ場所にする） |
 | 暗号化 | rclone crypt。Drive の画面では名前も中身も読めない |
 | 消えたファイル | `gcrypt:_deleted/<対象>/<実行日>` に移し、14 日より古い日付のフォルダを消す |
-| 実行時刻 | essential 3:30、koki 3:45、mie 4:15（B2 用のあと） |
-| 送らないもの | macOS が作る `.DS_Store` と `._*`（B2 向けも同じ） |
+| 実行時刻 | essential 3:30、koki 3:45、mie 4:15 |
+| 送らないもの | macOS が作る `.DS_Store` と `._*` |
 | 1 日の上限 | Drive は 1 日 750GB まで。1 回で送る量を 700GB で止める |
 
 Drive の中は次の構成になる（rclone で見たときの名前）。

@@ -1,5 +1,7 @@
 # Immich to Backblaze B2 自動バックアップシステム 構築覚書
 
+> B2 へのバックアップは 2026-12 にやめ、送り先を Google Drive だけにした。B2 向けのコンテナは `docker-compose.yml` から外してある。今の手順は [docs/backup-gdrive.md](../docs/backup-gdrive.md) を見る。この文書は B2 を使っていたときの記録として残す。
+
 ## 1. 概要
 
 セルフホストしている写真管理アプリ「Immich」の復旧に必須なデータを、オブジェクトストレージ「Backblaze B2」へ毎日深夜に自動同期（`rclone sync`）するDockerコンテナ環境の構築手順。
