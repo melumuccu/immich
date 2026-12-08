@@ -1,6 +1,6 @@
 # Google Drive へのバックアップ
 
-Immich のバックアップを Google Drive（Google Workspace）に送る手順。2026-12 までは Backblaze B2 に送っていたが、B2 はやめて Google Drive だけにした。ファイルは rclone crypt で名前も中身も暗号化してから送る。
+Immich のバックアップを Google Drive（Google Workspace）に送る手順。2026-12 までは Backblaze B2 に送っていたが、B2 はやめて Google Drive だけにした（[PR 6](https://github.com/melumuccu/immich/pull/6)。B2 に戻すときはこの PR と [immich-backup/README.md](../immich-backup/README.md) を見る）。ファイルは rclone crypt で名前も中身も暗号化してから送る。
 
 ## 1. 全体の流れ
 

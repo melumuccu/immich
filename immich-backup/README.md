@@ -1,6 +1,8 @@
 # Immich to Backblaze B2 自動バックアップシステム 構築覚書
 
 > B2 へのバックアップは 2026-12 にやめ、送り先を Google Drive だけにした。B2 向けのコンテナは `docker-compose.yml` から外してある。今の手順は [docs/backup-gdrive.md](../docs/backup-gdrive.md) を見る。この文書は B2 を使っていたときの記録として残す。
+>
+> B2 に戻すときは、B2 をやめた [PR 6](https://github.com/melumuccu/immich/pull/6) を参考にする。この PR を `git revert` すれば、B2 向けのコンテナと `.env.example` の B2 の設定が元に戻る。バケットと鍵は消してあるので、「4. Backblaze B2 側の事前設定」から作り直す。
 
 ## 1. 概要
 
